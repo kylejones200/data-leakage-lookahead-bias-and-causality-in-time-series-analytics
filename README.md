@@ -1,52 +1,74 @@
-# Data Leakage, Lookahead Bias, and Causality
+# Data Leakage, Lookahead Bias, and Causality in Time Series Analytics
 
-This project demonstrates data leakage detection and prevention techniques.
+Companion code for [the post of the same name](https://medium.com/@kyle-t-jones/data-leakage-lookahead-bias-and-causality-in-time-series-analytics-76e271ba2f6b). The post is in [article.md](article.md).
 
-## Business context
+The code measures what each mistake does to the error of a price forecast, on real monthly gas prices, and
+tests the gas prices and a U.S. loan rate for Granger predictability.
 
-Time series analytics presents unique challenges and pitfalls that can compromise the validity of insights and predictions. Among these, data leakage, lookahead bias, and causality violations are particularly common and detrimental.
+## Run
 
-Data leakage occurs when information that would not be available at the time of prediction inadvertently influences the model. In time series analysis, this issue is especially insidious because of the temporal nature of data. Leakage can make a model appear far more accurate during training than it actually is when deployed in real-world scenarios.
-
-- Including future values: Using future data points as predictors for past or present events. - Feature engineering pitfalls: Accidentally deriving features that implicitly incorporate future information (e.g., calculating a rolling average using future timestamps). - Improper splitting: Shuffling data without considering its sequential nature, leading to overlap between training and testing datasets.
-
-## Project Structure
-
-```
-.
-├── README.md           # This file
-├── main.py            # Main entry point
-├── config.yaml        # Configuration file
-├── requirements.txt   # Python dependencies
-├── src/               # Core functions
-│   ├── core.py        # Data leakage analysis functions
-│   └── plotting.py    # Tufte-style plotting utilities
-├── tests/             # Unit tests
-├── data/              # Data files
-└── images/            # Generated plots and figures
+```bash
+uv sync
+uv run leakage-demo                     # downloads four FRED series, writes output.log
+uv run leakage-demo --engine polars     # same features with Polars and DuckDB
+uv run pytest                           # offline
 ```
 
-## Configuration
+Downloads go to `data/` (git-ignored). Use `--data-dir` or `MEDIUM_DATA_DIR` for another folder. The window is
+2000-01 to 2025-12. FRED revises series; a file that differs from the one behind `output.log` gives a warning.
 
-Edit `config.yaml` to customize:
-- Data source or synthetic generation
-- Feature engineering options
-- Leakage comparison settings
-- Output settings
+## Data
 
-## Data Leakage
+Monthly and quarterly series from [FRED](https://fred.stlouisfed.org/), no key:
 
-Common leakage sources:
-- Lookahead Bias: Using future information
-- Target Leakage: Including target in features
-- Improper Scaling: Scaling before train/test split
-- Data Snooping: Using full dataset for feature engineering
+| Series | Content | Source |
+|---|---|---|
+| `PNGASJPUSDM` | LNG price, Asia (Japan), $/MMBtu | International Monetary Fund |
+| `PNGASUSUSDM` | Gas price, U.S. Henry Hub, $/MMBtu | International Monetary Fund |
+| `PNGASEUUSDM` | Gas price, EU, $/MMBtu | International Monetary Fund |
+| `TERMCBPER24NS` | Finance rate on 24-month personal loans, percent | Board of Governors |
 
-## Caveats
+The IMF series are not stored here. The test fixture is `MHHNGSP` (Henry Hub, EIA, public domain).
 
-- By default, generates synthetic time series data.
-- Always split data before feature engineering.
-- Validate models on holdout data.
+## Results
+
+Leakage: predict the Japan LNG price of month t. Train on 238 months, test on the last 60 (2020-09 to 2025-08).
+
+| Forecast | MAPE % |
+|---|---:|
+| Last month's price | 19.54 |
+| Regression, available features | 18.44 |
+| Regression, leak: return of month t | 11.45 |
+| Regression, leak: centred windows | 14.15 |
+
+A shuffled split gives 8.18% with available features and 7.49% for last month's price on the same months. The
+shuffled months are easier, and the regression does not beat the last price there.
+
+Lookahead: at the end of month t, predict the Henry Hub price of month t+1 (same 60 months).
+
+| Forecast | MAPE % |
+|---|---:|
+| This month's price | 12.73 |
+| Regression, past windows | 23.90 |
+| Regression, past windows and this price | 13.69 |
+| Regression, lookahead: centred windows | 10.70 |
+
+No honest regression beats this month's price. Only the one that looks ahead does.
+
+Causality, 104 quarters: changes in Japan LNG and EU gas correlate at 0.81; their changes correlate with changes
+in the loan rate at 0.12 and 0.08. After the Holm adjustment for six Granger tests on changes, one is significant
+at 5%: loan rate to EU gas (adjusted p = 0.040). Granger tests whether past values help predict. It does not
+establish a cause.
+
+## Code
+
+| Topic in the post | Code |
+|---|---|
+| Right and wrong features | [features.py](src/leakage_demo/features.py), [polars_impl.py](src/leakage_demo/polars_impl.py) |
+| Time-ordered and shuffled splits, baselines | [models.py](src/leakage_demo/models.py) |
+| Correlation, unit root, Granger | [causality.py](src/leakage_demo/causality.py) |
+
+`41_time_series_windowing_*`, `time_series_windowing*` and `TS split illustration animation*` belong to another post.
 
 ## Disclaimer
 
@@ -54,4 +76,4 @@ Educational/demo code only. Not financial, safety, or engineering advice. Use at
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

@@ -1,0 +1,33 @@
+Data: FRED (fredgraph.csv), 2000-01-01 to 2025-12-31, monthly
+
+Leakage: predict PNGASJPUSDM for month t
+298 months used; train to 2020-08-01 (238), test 2020-09-01 to 2025-08-01 (60)
+Last month's price                         MAPE  19.54%
+Regression, available features             MAPE  18.44%
+Regression, LEAK: same-month return        MAPE  11.45%
+Regression, LEAK: centred windows          MAPE  14.15%
+The regression on available features beats last month's price
+Shuffled split, available features: MAPE 8.18%; last month's price on the same shuffled months: 7.49%
+
+Lookahead: at the end of month t, predict PNGASUSUSDM for month t+1
+Train 239 months; test 2020-09-01 to 2025-08-01 (60)
+This month's price                         MAPE  12.73%
+Regression, past windows                   MAPE  23.90%
+Regression, past windows and this price    MAPE  13.69%
+Regression, LOOKAHEAD: centred windows     MAPE  10.70%
+
+Causality: 104 quarterly observations, 2000-02-01 to 2025-11-01 (months when the loan rate is published)
+Correlation Japan LNG / EU gas: levels 0.92, changes 0.81
+Correlation Japan LNG / US loan rate: levels -0.35, changes 0.12
+Correlation EU gas / US loan rate: levels -0.25, changes 0.08
+Unit-root test (ADF) on the level of Japan LNG: p = 0.053
+Unit-root test (ADF) on the level of EU gas: p = 0.000
+Unit-root test (ADF) on the level of US loan rate: p = 0.167
+Granger tests on changes (log changes for prices), lag by AIC, Holm-adjusted:
+  Japan LNG     -> EU gas        lag 2  p = 0.308  adjusted p = 0.700  not significant
+  Japan LNG     -> US loan rate  lag 1  p = 0.233  adjusted p = 0.700  not significant
+  EU gas        -> Japan LNG     lag 2  p = 0.939  adjusted p = 0.939  not significant
+  EU gas        -> US loan rate  lag 1  p = 0.162  adjusted p = 0.649  not significant
+  US loan rate  -> Japan LNG     lag 1  p = 0.011  adjusted p = 0.055  not significant
+  US loan rate  -> EU gas        lag 1  p = 0.007  adjusted p = 0.040  significant
+A Granger test asks whether past values help predict; it does not establish a cause.

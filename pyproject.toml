@@ -1,18 +1,46 @@
 [project]
 name = "data-leakage-lookahead-bias-and-causality"
 version = "0.1.0"
+description = "Companion code for Medium article: data leakage, lookahead bias and causality"
+readme = "README.md"
 requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Kyle Jones" }]
 dependencies = [
-    "pydantic>=2.10.0",
-    "matplotlib>=3.10.9",
+    "duckdb>=1.2",
     "numpy>=2.4.4",
     "pandas>=3.0.3",
-    "pytest>=9.0.3",
-    "pyyaml>=6.0.3",
+    "polars>=1.20",
+    "pyarrow>=19",
     "scikit-learn>=1.8.0",
     "statsmodels>=0.14.6",
 ]
 
+[project.optional-dependencies]
+# The time series windowing scripts and notebooks (another post).
+extras = ["matplotlib>=3.10.9"]
+
+[project.scripts]
+leakage-demo = "leakage_demo.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9.0.3", "ruff>=0.11"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/leakage_demo"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["*.md", "*.ipynb", "TS split*", "time_series_windowing_animation.py", ".pre-commit"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "T201"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src"]
